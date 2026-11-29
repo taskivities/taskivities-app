@@ -9,6 +9,8 @@ section into the new version's; `git push --follow-tags` publishes it.
 
 ## Unreleased
 
+## v0.17.1 (2026-11-28)
+
 ### Changed
 
 - **Projects:** the New/Edit project window is split into General, Effort and Members tabs, so it's shorter and easier to scan.
