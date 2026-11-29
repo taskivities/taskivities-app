@@ -9,6 +9,8 @@ section into the new version's; `git push --follow-tags` publishes it.
 
 ## Unreleased
 
+## v0.16.0 (2026-11-28)
+
 - **Update notices on SleekSky:** the version and pending updates come from the platform (`/api/app/init` → `release`) instead of GitHub releases, with each update's notes and how it installs. The GitHub check and `UPDATE_REPO` are gone: copies deployed on their own show no notice.
 
 ## v0.15.0 (2026-11-28)
