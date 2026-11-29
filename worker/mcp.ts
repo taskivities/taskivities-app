@@ -932,7 +932,7 @@ export class TaskivitiesMCP extends McpAgent<Env, unknown, McpProps> {
           const role = args.role ?? 'member';
           const projects = role === 'admin' ? [] : (args.projects ?? []).map((n) => findProject(dir, n).id);
           const origin = this.props?.origin ?? '';
-          // With the sign-in settings saved in the app: invite emails go out through them (worker/signin-config.ts).
+          // Invite emails go out through SleekSky (worker/invites.ts).
           const r = await invitePeople(await withConfig(this.env), v, origin, { emails: args.emails, role, projects });
           const sent = new Set(r.email.sent);
           return {

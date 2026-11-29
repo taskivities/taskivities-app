@@ -5,6 +5,7 @@
   "home": "/",
   "platform_signin": true,
   "signin_path": "/auth/platform",
+  "email": { "transactional": true },
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",

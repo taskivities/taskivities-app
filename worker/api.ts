@@ -6,7 +6,7 @@ import {
   type AppEnv, type EventRow, type ProjectRow, type TaskRow, type UserRow,
   TASK_COLS, bad, canSeeProject, notFound, mapEvent, mapProject, mapTask, mapUser, today,
 } from './lib';
-import { mailboxOptions, mailboxStatus } from './mailbox';
+import { invitesOn } from './invites';
 import { signInWith } from './auth';
 import { loadSettings } from './settings';
 import { prefsOf, pushKeys } from './push';
@@ -32,13 +32,12 @@ async function skyReleaseOf(env: AppEnv['Bindings']): Promise<SkyRelease | null>
 api.get('/bootstrap', async (c) => {
   const v = c.get('viewer');
   const db = c.env.DB;
-  const [users, members, projects, meta, settings, mailbox] = await Promise.all([
+  const [users, members, projects, meta, settings] = await Promise.all([
     db.prepare('SELECT * FROM users ORDER BY name').all<UserRow>(),
     db.prepare('SELECT user_id, project_id FROM project_members').all<{ user_id: string; project_id: string }>(),
     db.prepare('SELECT * FROM projects WHERE archived = 0 ORDER BY name').all<ProjectRow>(),
     getMeta(db),
     loadSettings(db),
-    v.role === 'admin' ? mailboxStatus(c.env, v.id) : null,
   ]);
   const visibleProjects = projects.results.filter((p) => canSeeProject(v, p.id));
   const visibleIds = new Set(visibleProjects.map((p) => p.id));
@@ -57,7 +56,7 @@ api.get('/bootstrap', async (c) => {
   const myRow = users.results.find((u) => u.id === v.id);
   const body: Bootstrap = {
     me, users: list, projects: visibleProjects.map(mapProject), today: today(v), tz: v.tz, ...meta, settings, attachments: !!c.env.FILES, cloud: cloudPickers(c.env),
-    mailbox, mailboxOptions: v.role === 'admin' ? mailboxOptions(c.env) : [], signInWith: signInWith(c.env),
+    invites: invitesOn(c.env), signInWith: signInWith(c.env),
     push: keys ? { publicKey: keys.publicKey } : null, notify: prefsOf(myRow?.notify),
     updates: v.role === 'admin' && rel ? { release: rel } : null, appVersion: rel?.version ?? null,
     inboxUnread: await inboxUnread(db, v, myRow?.inbox_read_at ?? null),

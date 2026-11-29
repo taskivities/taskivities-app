@@ -89,8 +89,8 @@
 		// this is used until we know it.
 		"TEAM_TZ": "America/New_York"
 	},
-	// Secrets, per instance: `npm run tenant -- secret <instance> NAME` for GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-	// and optionally ADMIN_EMAILS, MS_CLIENT_ID/MS_CLIENT_SECRET/MS_TENANT_ID and WORKOS_CLIENT_ID/WORKOS_API_KEY. Locally they come from .dev.vars.
+	// People sign in through SleekSky (worker/auth.ts). The drive pickers' keys are saved in the app (Settings → Files
+	// from drives); locally they can come from .dev.vars.
 	"observability": {
 		"enabled": true
 	}

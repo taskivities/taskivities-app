@@ -21,8 +21,8 @@ const OWN = 'https://www.taskivities.com/open-source';
 
 /**
  * The app's environment, with the stand-in bucket so attachments are on (and keep nothing), and no drives to pick files
- * from. No TOKEN_KEY either, so nothing saved in the app's sign-in settings is used (worker/signin-config.ts) and there's
- * no setting-up page: the demo only has its sample people.
+ * from. No TOKEN_KEY either, so nothing saved in the app's settings is used (worker/signin-config.ts): the demo only has
+ * its sample people.
  */
 const demoEnv = (env: Env): Env => ({
   ...env, FILES: demoFiles(env), GOOGLE_PICKER_API_KEY: undefined, MS_FILES: undefined, TOKEN_KEY: undefined, TOKEN_KEY_OLD: undefined,
@@ -123,14 +123,10 @@ export default {
 
     if (path === '/login' && method === 'GET') return loginPage(req);
     if (path === '/auth/demo-login' && method === 'GET') return demoLogin(req, env);
-    // No Google, Microsoft, WorkOS or email-code sign-in in the demo, and nothing to set up.
-    if (path === '/auth/login' || path.startsWith('/auth/microsoft') || path.startsWith('/auth/workos') || path.startsWith('/auth/test/'))
-      return Response.redirect(new URL(`/login${url.search}`, url).toString(), 302);
-    if (method === 'POST' && (path === '/auth/setup' || path.startsWith('/auth/code'))) return json({ error: 'In the demo, pick a sample person to sign in as.' }, 403);
+    // No SleekSky sign-in in the demo: only its sample people.
+    if (path === '/auth/platform') return Response.redirect(new URL(`/login${url.search}`, url).toString(), 302);
     if (method !== 'GET' && path.startsWith('/api/admin/signin'))
-      return json({ error: 'Sign-in settings are turned off in the demo. On your own instance, admins set up how people sign in here.' }, 403);
-    if (path === '/auth/gmail' || path === '/auth/outlook')
-      return Response.redirect(new URL(`/settings?mailbox=unavailable&via=${path.slice(6)}`, url).toString(), 302);
+      return json({ error: 'Drive settings are turned off in the demo.' }, 403);
     // Anyone can connect the demo to their own Taskivities (docs/multi-instance.md), as a sample person. But everyone
     // shares those people, so it doesn't send their notifications to anyone's home instance (other visitors' doings).
     if (method === 'POST' && path === '/v1/push-relays')

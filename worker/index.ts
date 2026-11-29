@@ -62,7 +62,7 @@ app.route('/auth', authRoutes);
 app.route('/authorize', oauthRoutes);
 
 app.use('/api/*', sameOrigin, requireSession);
-// Sign-in settings: /api only, never /v1 (see worker/signin-settings.ts).
+// The drive pickers' keys: /api only, never /v1 (see worker/signin-settings.ts).
 app.route('/api/admin/signin', signinAdmin);
 app.route('/api/admin', admin);
 app.route('/api/tasks', cloudFileRoutes);
@@ -106,7 +106,7 @@ function providerFor(origin: string) {
 }
 
 export default {
-  // Settings admins saved in the app (sign-in, the email sender, drive keys) are laid over the environment first, so
+  // Settings admins saved in the app (the drive pickers' keys) are laid over the environment first, so
   // every route reads them as env values (worker/signin-config.ts).
   fetch: async (req, env, ctx) => providerFor(new URL(req.url).origin).fetch(req, await withConfig(env), ctx),
   // The Cron Trigger (wrangler.jsonc): morning summaries, at 8:00 in each person's time zone.

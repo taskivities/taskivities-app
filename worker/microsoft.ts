@@ -1,5 +1,5 @@
-// Microsoft 365 / Entra ID settings shared by sign-in (worker/auth.ts) and Outlook invite emails (worker/mailbox.ts).
-// Both are locked to one organization's tenant: see worker/auth.ts for why a multi-tenant authority is refused.
+// The OneDrive picker's Microsoft 365 / Entra ID tenant (worker/cloud-files.ts, Settings → Files from drives). It must
+// name exactly one organization: a multi-tenant authority ("common" and friends) would let any organization's accounts in.
 import type { Env } from './lib';
 
 /** Microsoft's own tenant for personal accounts: as open as "consumers". */
@@ -12,11 +12,3 @@ export function msTenant(env: Pick<Env, 'MS_TENANT_ID'>): string | null {
   const t = (env.MS_TENANT_ID ?? '').trim().toLowerCase();
   return (GUID.test(t) && t !== MS_CONSUMER_TENANT) || DOMAIN.test(t) ? t : null;
 }
-export const msOn = (env: Env) => !!(env.MS_CLIENT_ID && env.MS_CLIENT_SECRET && msTenant(env));
-/** The tenant's OAuth endpoints: `${msBase(env)}/authorize` and `/token`. Only call when msOn(env). */
-export const msBase = (env: Env) => `https://login.microsoftonline.com/${msTenant(env)}/oauth2/v2.0`;
-
-export interface GraphMe { displayName?: string; mail?: string | null; userPrincipalName?: string }
-export const GRAPH_ME = 'https://graph.microsoft.com/v1.0/me?$select=displayName,mail,userPrincipalName';
-/** The person's email from Graph /me. A #EXT# principal is a guest from outside the tenant; only their invited outside address (`mail`) counts. */
-export const emailOf = (me: GraphMe) => me.mail || (me.userPrincipalName && !me.userPrincipalName.includes('#EXT#') ? me.userPrincipalName : null);

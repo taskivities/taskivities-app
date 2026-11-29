@@ -10,7 +10,7 @@
 //   npm run tenant -- list
 //   npm run deploy -- <instance> [--dry-run]       migrate the database, build, deploy
 //   npm run db:migrate:remote -- <instance>
-//   npm run tenant -- secret <instance> <NAME>     e.g. ADMIN_EMAILS (you type the value)
+//   npm run tenant -- secret <instance> <NAME>     e.g. GOOGLE_CLIENT_ID (you type the value)
 //
 // Each instance's one secret is TOKEN_KEY, kept in its tenants/<instance>.env and sent to the Worker on deploy: the
 // first admin types it to set the instance up, and it encrypts what admins save in the app (Settings → Sign-in).
@@ -201,7 +201,7 @@ function ensureTokenKey(name) {
   const file = join(TENANTS, `${name}.env`);
   if (parseEnv(file).TOKEN_KEY) return;
   appendFileSync(file, `${readFileSync(file, 'utf8').endsWith('\n') ? '' : '\n'}${TOKEN_KEY_LINES(newTokenKey())}`);
-  console.log(`\n▸ Added a TOKEN_KEY to tenants/${name}.env (this instance's setup and encryption key: keep it, and never change it)`);
+  console.log(`\n▸ Added a TOKEN_KEY to tenants/${name}.env (this instance's encryption key: keep it, and never change it)`);
 }
 const TOKEN_KEY_LINES = (key) => [
   '# This instance\'s one secret: type it on the sign-in page to set up a new instance (you become its admin), and it',
@@ -300,8 +300,7 @@ function create(name, opts) {
     load(name); // checks what was written
     console.log(`\n✔ Wrote tenants/${name}.env\n\nNext:\n` +
       `  npm run deploy -- ${name}\n` +
-      `  Then open the app: it asks for your email and the setup key, the TOKEN_KEY line in tenants/${name}.env.\n` +
-      '  You become the admin, and set up how everyone else signs in under Settings → Sign-in.\n');
+      '  People sign in through SleekSky: a copy deployed this way has no sign-in of its own.\n');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

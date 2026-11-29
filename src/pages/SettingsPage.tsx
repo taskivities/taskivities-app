@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { isAdmin } from '../../shared/rules';
-import { MAILBOX, connectMailbox, createHook, disconnectMailbox, loadHooks, openHook, resetIcon, resetLogo, resetWordmark, saveAppName, uploadIcon, uploadLogo, uploadWordmark } from '../actions';
+import { createHook, loadHooks, openHook, resetIcon, resetLogo, resetWordmark, saveAppName, uploadIcon, uploadLogo, uploadWordmark } from '../actions';
 import { ICON_SIZES, NAME_MAX, appName } from '../../shared/types';
 import { hookStatus } from '../components/WebhookSheet';
 import { logoUrl } from '../brand';
 import { I, LogoMark, Wordmark } from '../components/ui';
 import { useStore } from '../store';
-import { SigninSettings } from '../components/SigninSettings';
+import { DriveSettings } from '../components/DriveSettings';
 
 const MAX_KB = 256;
 
@@ -116,35 +116,8 @@ export function SettingsPage() {
       </section>
       <AppName />
       <AppIcon />
-      <SigninSettings />
+      <DriveSettings />
       <Webhooks />
-      <section className="sec">
-        <div className="sec-h"><h2>Invite emails</h2><span className="cnt">{s.mailbox ? 'On' : 'Off'} · just for you</span></div>
-        <div className="card set-card">
-          <div className="set-body">
-            {s.mailbox ? (
-              <p>When you add people, Taskivities emails them an invite from <b>{s.mailbox.email}</b> through your {MAILBOX[s.mailbox.via].name}. A copy
-                is in your Sent folder, and replies come to you.</p>
-            ) : s.mailboxOptions.length ? (
-              <p>Connect your {s.mailboxOptions.map((v) => MAILBOX[v].name).join(' or ')} and Taskivities emails people an invite from your address when
-                you add them. Until then, you send them the sign-in link yourself. {s.mailboxOptions.map((v) => MAILBOX[v].company).join(' or ')} will
-                ask you to allow <b>sending email</b> as you: Taskivities can't read your mail.</p>
-            ) : (
-              <p>Invites can be emailed from your Gmail or Outlook once Google or Microsoft sign-in is set up on this instance. Until then, you send
-                people the sign-in link yourself.</p>
-            )}
-            <div className="set-actions">
-              {s.mailbox ? (
-                <button className="btn-ghost" data-act="mailbox-disconnect" onClick={() => void disconnectMailbox()}>Disconnect {MAILBOX[s.mailbox.via].name}</button>
-              ) : s.mailboxOptions.map((v, i) => (
-                <button key={v} className={i ? 'btn-ghost' : 'btn-primary'} data-act={`mailbox-connect-${v}`} onClick={() => connectMailbox(v, '/settings')}>
-                  {I.mail(14)} Connect {MAILBOX[v].name}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }

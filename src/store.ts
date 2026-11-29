@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { SourceInfo } from './sources';
-import type { SkyRelease, AppSettings, ArchivedProject, CloudPickers, InboxItem, MailboxVia, NotifyPrefs, Priority, Project, Role, Task, TaskEvent, User, WebhookInfo } from '../shared/types';
+import type { SkyRelease, AppSettings, ArchivedProject, CloudPickers, InboxItem, NotifyPrefs, Priority, Project, Role, Task, TaskEvent, User, WebhookInfo } from '../shared/types';
 import type { EffortType } from '../shared/effort';
 import { NORMAL, NOTIFY_DEFAULTS } from '../shared/types';
 import type { PushState } from './push';
@@ -91,9 +91,8 @@ export interface State {
   version: number;
   dirVersion: number;
   settings: AppSettings;
-  /** Admins: the mailbox invites are emailed from (null = not connected), and which ones can be connected here. */
-  mailbox: { via: MailboxVia; email: string } | null;
-  mailboxOptions: MailboxVia[];
+  /** Invites are emailed when people are added (on SleekSky); otherwise admins share the sign-in link. */
+  invites: boolean;
   /** How people sign in here ('Google', 'Microsoft', 'email'), for invite wording. */
   signInWith: string[];
   /** Admins: webhooks (loaded on the Settings page), and the one open in the editor. */
@@ -204,8 +203,7 @@ export const useStore = create<State>()(() => ({
   version: 0,
   dirVersion: 0,
   settings: { customLogo: false, logoVersion: '0', customIcon: false, iconVersion: '0', name: '', customWordmark: false, wordmarkVersion: '0' },
-  mailbox: null,
-  mailboxOptions: [],
+  invites: false,
   signInWith: [],
   hooks: null,
   theme: themePref(),

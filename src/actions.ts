@@ -7,7 +7,7 @@ import { applyFeedDir, clientFor, connectingOrigin, feedParts, finishConnect, is
 import { isDropped, liveId, newTemp, realId, tempOf } from './tempIds';
 import { type EffortType, effortFor, fmtTime, storedEffortLabel } from '../shared/effort';
 import { ATTACH_MAX_BYTES } from '../shared/types';
-import type { AppSettings, ArchivedProject, Bootstrap, InviteEmailResult, MailboxVia, WebhookInfo, WebhookRequestInfo, Priority, Project, Role, SyncResponse, Task, TaskEvent, TaskLink, User } from '../shared/types';
+import type { AppSettings, ArchivedProject, Bootstrap, InviteEmailResult, WebhookInfo, WebhookRequestInfo, Priority, Project, Role, SyncResponse, Task, TaskEvent, TaskLink, User } from '../shared/types';
 import { PRIORITIES, type CloudProvider } from '../shared/types';
 import { PickCancelled, pickFiles } from './cloudFiles';
 import { api, ApiError } from './api';
@@ -77,7 +77,7 @@ function applyDirectory(b: Bootstrap): Partial<State> {
   applyBrand(b.settings);
   return {
     me: b.me, users, projects, today: b.today, tz: b.tz, dirVersion: b.directoryVersion, settings: b.settings,
-    mailbox: b.mailbox, mailboxOptions: b.mailboxOptions ?? [], signInWith: b.signInWith ?? [], attachmentsOn: b.attachments, cloud: b.cloud ?? { google: null, microsoft: null }, viewUser, page,
+    invites: !!b.invites, signInWith: b.signInWith ?? [], attachmentsOn: b.attachments, cloud: b.cloud ?? { google: null, microsoft: null }, viewUser, page,
     pushKey: b.push?.publicKey ?? null, notify: b.notify, skyRelease: b.updates?.release ?? null, appVersion: b.appVersion ?? null, inboxUnread: b.inboxUnread ?? 0,
     // Another instance's project stays (its projects aren't in this directory).
     projSel: s.projSel === 'all' || s.projSel === 'multi' || isFeed(s.projSel) || projects[s.projSel] ? s.projSel : 'all',
@@ -90,8 +90,6 @@ export async function boot() {
     const b = await api.get<Bootstrap>('/api/bootstrap');
     const t = await api.get<{ from: string; to: string; tasks: Task[]; version: number }>('/api/tasks');
     set({ ...applyDirectory(b), tasks: byId(t.tasks), version: t.version, range: { from: t.from, to: t.to }, ready: true, lastSync: Date.now() });
-    mailboxReturn(); // reads its ?mailbox= result before the router tidies the address
-    signinTestReturn(); // likewise ?signin= (Settings → Sign-in, src/components/SigninSettings.tsx)
     // Other instances connected on this device (src/sources.ts), then the address: what to show (src/router.ts).
     const sourcesReady = loadSources();
     if (location.pathname === '/oauth/done') {
@@ -627,7 +625,8 @@ export function setView(view: State['view']) {
 
 export async function signOut() {
   await api.post('/auth/logout').catch(() => {});
-  location.href = '/login';
+  // ?signed_out: the sign-in page waits for a click instead of going straight to SleekSky, which would sign them back in.
+  location.href = '/login?signed_out=1';
 }
 
 // ---------- admin ----------
@@ -639,7 +638,7 @@ export async function addPeople(emails: string[], role: Role, projects: string[]
   inviteToast(added, r.added.length, r.email);
 }
 
-/** "sign in with Google or Microsoft", or plain "sign in". */
+/** "sign in with SleekSky", or plain "sign in". */
 export const signInHow = (via: string[]) =>
   via.length ? `sign in with ${via.length > 1 ? `${via.slice(0, -1).join(', ')} or ${via[via.length - 1]}` : via[0]}` : 'sign in';
 /** The sign-in page people are invited to. */
@@ -662,8 +661,6 @@ function inviteToast(prefix: string, count: number, e: InviteEmailResult | undef
     return;
   }
   if (e?.reason) {
-    // Was connected, but it no longer works (expired, revoked, a send error): say so, and offer the link.
-    void refreshMailbox();
     toast(`${prefix}, but the invite wasn't emailed. ${e.reason}`, undefined, true, copyLinkAction);
     return;
   }
@@ -679,75 +676,6 @@ export async function resendInvite(userId: string) {
   } catch (e) {
     toastError(e);
   }
-}
-
-// ---------- the mailbox invite emails go out from (Gmail or Outlook) ----------
-/** The two providers, as admins see them. */
-export const MAILBOX: Record<MailboxVia, { name: string; company: string }> = {
-  gmail: { name: 'Gmail', company: 'Google' },
-  outlook: { name: 'Outlook', company: 'Microsoft' },
-};
-async function refreshMailbox() {
-  const b = await api.get<Bootstrap>('/api/bootstrap').catch(() => null);
-  if (b) set({ mailbox: b.mailbox, mailboxOptions: b.mailboxOptions ?? [] });
-}
-/** Leaves the app for the provider's consent screen; comes back to `back` with ?mailbox=<result>&via=<via>. */
-export function connectMailbox(via: MailboxVia, back = location.pathname) {
-  location.href = `/auth/${via}?next=${encodeURIComponent(back)}`;
-}
-export async function disconnectMailbox() {
-  const name = MAILBOX[S().mailbox?.via ?? 'gmail'].name;
-  try {
-    await api.del('/api/admin/mailbox');
-    set({ mailbox: null });
-    toast(`${name} disconnected. Invites won't be emailed until you connect a mailbox again.`);
-  } catch (e) {
-    toastError(e);
-  }
-}
-const MAILBOX_RESULTS: Record<string, (m: { name: string; company: string }) => [string, boolean]> = {
-  connected: (m) => [`${m.name} connected. Invites will be emailed from your address.`, false],
-  cancelled: (m) => [`${m.name} wasn't connected.`, false],
-  no_permission: (m) => [`${m.name} wasn't connected: the permission to send email as you wasn't allowed.`, true],
-  wrong_account: (m) => [`Choose the ${m.company} account you sign in to Taskivities with.`, true],
-  unavailable: (m) => [`${m.company} sign-in isn't set up on this instance, so ${m.name} can't be connected.`, true],
-  expired: (m) => [`That took too long. Try connecting ${m.name} again.`, true],
-  failed: (m) => [`${m.company} didn't finish connecting ${m.name}. Try again.`, true],
-  forbidden: (m) => [`Only admins can connect ${m.name}.`, true],
-};
-/** After coming back from Google or Microsoft: say what happened, and tidy the address bar. */
-function mailboxReturn() {
-  const q = new URLSearchParams(location.search);
-  const r = q.get('mailbox');
-  if (!r) return;
-  const via = q.get('via') === 'outlook' ? 'outlook' : 'gmail';
-  q.delete('mailbox');
-  q.delete('via');
-  history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
-  const [text, error] = (MAILBOX_RESULTS[r] ?? MAILBOX_RESULTS.failed)(MAILBOX[via]);
-  toast(text, undefined, error);
-}
-const SIGNIN_RESULTS: Record<string, string> = {
-  ok: 'Signed in as {as}: it works, and it’s saved.',
-  cancelled: 'The test sign-in was cancelled, so nothing was saved.',
-  failed: 'The test sign-in didn’t work, so nothing was saved. Check the ID, the secret and the redirect URI.',
-  unverified: 'That account’s email isn’t verified, so it can’t prove the settings work. Nothing was saved: try another account.',
-  expired: 'The test took too long, so nothing was saved. Save and test again.',
-  forbidden: 'Only admins can change how people sign in.',
-};
-const SIGNIN_NAMES: Record<string, string> = { google: 'Google', microsoft: 'Microsoft 365', workos: 'WorkOS' };
-
-// ---------- back from testing new sign-in settings ----------
-/** Back from a test sign-in (?signin=<provider>&result=…): say how it went, and tidy the address bar. */
-function signinTestReturn() {
-  const q = new URLSearchParams(location.search);
-  const provider = q.get('signin');
-  if (!provider) return;
-  const result = q.get('result') ?? 'failed';
-  const text = (SIGNIN_RESULTS[result] ?? SIGNIN_RESULTS.failed).replace('{as}', q.get('as') ?? 'you');
-  for (const k of ['signin', 'result', 'as']) q.delete(k);
-  history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
-  toast(`${SIGNIN_NAMES[provider] ?? 'Sign-in'}: ${text}`, undefined, result !== 'ok');
 }
 
 export async function updateUser(id: string, body: { role?: Role; projects?: string[] }, message?: string) {

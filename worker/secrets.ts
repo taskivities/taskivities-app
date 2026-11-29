@@ -1,4 +1,4 @@
-// Secrets admins save in the app (sign-in settings, invite-mailbox tokens) are encrypted with a *data key*: a random key
+// Settings admins save in the app (the drive pickers' keys) are encrypted with a *data key*: a random key
 // made on first use and kept in `settings` (row `data_key`), itself encrypted with TOKEN_KEY, the one secret each
 // instance is deployed with (tenants/<name>.env).
 //
@@ -8,7 +8,7 @@
 import { type Env, nowIso } from './lib';
 import { openToken, sealToken } from './token-crypto';
 
-/** Shorter keys aren't used (encryption, or setting up the instance): `npm run tenant` makes 43-character ones. */
+/** Shorter keys aren't used for encryption: `npm run tenant` makes 43-character ones. */
 export const TOKEN_KEY_MIN = 32;
 export type KeyStatus = 'ok' | 'no_key' | 'key_changed';
 
@@ -64,7 +64,8 @@ export async function open(env: Env, info: string, stored: string): Promise<stri
 
 /**
  * After TOKEN_KEY changed without TOKEN_KEY_OLD: forgets the unreadable data key and everything sealed with it (the
- * saved sign-in settings and the invite mailboxes), so a new data key is made. Admins then enter the settings again.
+ * saved drive keys), so a new data key is made. Admins then enter the settings again. (`mailboxes` held Gmail and
+ * Outlook invite connections, no longer used.)
  */
 export async function startOver(env: Env) {
   cached = null;

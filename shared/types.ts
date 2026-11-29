@@ -253,11 +253,9 @@ export interface Bootstrap {
   attachments: boolean;
   /** Which drives files can be picked from (copies need attachments on; links don't). */
   cloud: CloudPickers;
-  /** Admins: the mailbox invites are emailed from (their Gmail or Outlook), or null when none is connected (then they share the link). */
-  mailbox: { via: MailboxVia; email: string } | null;
-  /** Admins: which mailboxes can be connected here (each needs its provider's sign-in set up). */
-  mailboxOptions: MailboxVia[];
-  /** How people sign in here, e.g. ['Microsoft'], for "they sign in with … using this address". */
+  /** Invites are emailed when people are added (through SleekSky); otherwise admins share the sign-in link. */
+  invites: boolean;
+  /** How people sign in here, e.g. ['SleekSky'], for "they sign in with … using this address". */
   signInWith: string[];
   /** Notifications: the key devices subscribe with (null when the instance has no push keys), and my choices. */
   push: { publicKey: string } | null;
@@ -298,10 +296,7 @@ export interface WebhookRequestInfo {
   taskId: string | null;
 }
 
-/** Where an admin's invite emails can go out from (worker/mailbox.ts). */
-export type MailboxVia = 'gmail' | 'outlook';
-
-/** What happened to the invite emails when people were added (worker/mailbox.ts). */
+/** What happened to the invite emails when people were added (worker/invites.ts). not_connected: none can be sent here. */
 export interface InviteEmailResult {
   status: 'sent' | 'not_connected' | 'failed';
   sent: string[];
@@ -359,8 +354,7 @@ export interface CloudPickers {
   microsoft: { clientId: string; tenant: string } | null;
 }
 
-/** Settings → Sign-in (admins; worker/signin-settings.ts). Each part of the page saves on its own. */
-export type SigninProvider = 'google' | 'microsoft' | 'workos' | 'email' | 'files';
+/** Settings → Files from drives (admins; worker/signin-settings.ts): the Google Drive and OneDrive pickers' keys. */
 /** One saved setting: secrets only say they're set and end in `hint`; the rest show their value. */
 export interface SigninField { set: boolean; value?: string; hint?: string }
 export interface SigninSettings {
@@ -370,12 +364,8 @@ export interface SigninSettings {
    */
   status: 'ok' | 'no_key' | 'short_key' | 'key_changed';
   fields: Record<string, SigninField>;
-  /** Which ways in are on. */
-  on: { google: boolean; microsoft: boolean; workos: boolean; code: boolean };
-  /** The From name used when none is set: the app's name. */
-  defaultFromName: string;
-  /** What to paste into Google, Microsoft and WorkOS for this address. */
-  redirects: { google: string; microsoft: string; workos: string; workosSignin: string; pickerOrigin: string; onedrive: string };
+  /** What to paste into Google Cloud and Entra for this address. */
+  redirects: { pickerOrigin: string; onedrive: string };
 }
 
 /** What SleekSky says about the instance's release (GET /api/app/init → release; @sleeksky/sky skyRelease). */

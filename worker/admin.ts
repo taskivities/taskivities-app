@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { EMAIL_RE } from '../shared/rules';
 import { isEffortType } from '../shared/effort';
 import { DESCRIPTION_MAX, PROJECT_COLORS, USER_COLORS, type Role } from '../shared/types';
-import { disconnectMailbox, sendInvites, type SendResult } from './mailbox';
+import { sendInvites, type SendResult } from './invites';
 import { signInWith } from './auth';
 import { checkIcons, checkName, checkSvg, loadSettings, saveIcons, saveLogo, saveName, saveWordmark } from './settings';
 import { webhookAdmin } from './webhooks';
@@ -74,7 +74,7 @@ export async function invitePeople(env: Env, v: Viewer, origin: string, b: { ema
     added.push(email);
   }
   if (stmts.length) await db.batch([...stmts, bumpDirectory(db)]);
-  // Email them from the admin's mailbox if one is connected. Never fails the add: the app falls back to the link.
+  // Email them an invite through the platform. Never fails the add: the app falls back to the link.
   const names = await projectNames(db, projects);
   const email = await emailInvites(env, v, origin, added.map((to) => ({ to, role, projects: names })));
   return { added, skipped, email };
@@ -90,7 +90,7 @@ const projectNames = async (db: D1Database, ids: string[]) => {
 async function emailInvites(env: Env, v: Viewer, origin: string, people: { to: string; role: Role; projects: string[] }[]): Promise<SendResult> {
   const link = `${origin}/login`;
   const app = (await loadSettings(env.DB)).name;
-  const r = await sendInvites(env, { id: v.id, name: v.name }, people.map((p) => ({ ...p, link, app, signInWith: signInWith(env) })));
+  const r = await sendInvites(env, { name: v.name, email: v.email }, people.map((p) => ({ ...p, link, app, signInWith: signInWith(env) })));
   if (r.sent.length) await auditStmt(env.DB, v.id, 'invite_emailed', null, { to: r.sent }).run();
   return r;
 }
@@ -185,7 +185,6 @@ admin.post('/users/:id/disable', async (c) => {
   }
   stmts.push(db.prepare("UPDATE users SET status = 'disabled', disabled_at = ?, disabled_by = ? WHERE id = ?").bind(now, v.id, id));
   stmts.push(db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id));
-  stmts.push(db.prepare('DELETE FROM mailboxes WHERE user_id = ?').bind(id)); // and their invite mailbox
   stmts.push(db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(id)); // and their devices' notifications
   stmts.push(auditStmt(db, v.id, 'user_disabled', id, { transferred: open.length, to: to ?? null }));
   stmts.push(bumpDirectory(db));
@@ -368,11 +367,3 @@ admin.put('/settings/wordmark', async (c) => {
   return c.json({ settings: await saveWordmark(c.env.DB, c.get('viewer').id, checkSvg(b.svg, 'wordmark')) });
 });
 admin.delete('/settings/wordmark', async (c) => c.json({ settings: await saveWordmark(c.env.DB, c.get('viewer').id, null) }));
-
-// ---------- the invite mailbox, Gmail or Outlook (connecting is a redirect: GET /auth/gmail or /auth/outlook) ----------
-admin.delete('/mailbox', async (c) => {
-  const v = c.get('viewer');
-  await disconnectMailbox(c.env, v.id);
-  await auditStmt(c.env.DB, v.id, 'mailbox_disconnected', v.id, null).run();
-  return c.json({ ok: true });
-});

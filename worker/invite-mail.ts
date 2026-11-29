@@ -10,25 +10,16 @@ export interface InviteInfo {
   link: string;
   /** The app's name (Settings → Name); "Taskivities" when none is set. */
   app?: string;
-  /** How people sign in here, e.g. ['Microsoft'] or ['Google', 'Microsoft']. Empty: just "sign in". */
+  /** How people sign in here, e.g. ['SleekSky']. Empty: just "sign in". */
   signInWith?: string[];
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
-const b64 = (s: string) => {
-  const bytes = new TextEncoder().encode(s);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-};
-/** RFC 2047 for headers that may hold non-ASCII (names, subject). */
-const word = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`);
-const wrap = (s: string) => s.replace(/.{1,76}/g, '$&\r\n');
-/** Header injection guard: no line breaks in anything that goes into a header. */
+/** No line breaks in one-line values (the subject, names). */
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
 
 const list = (xs: string[], and = 'and') => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}`);
-/** "Sign in with Microsoft", "Sign in with Google or Microsoft", or plain "Sign in". */
+/** "Sign in with SleekSky", or plain "Sign in". */
 const signInVerb = (i: InviteInfo) => (i.signInWith?.length ? `Sign in with ${list(i.signInWith.map(oneLine), 'or')}` : 'Sign in');
 
 export function inviteText(i: InviteInfo) {
@@ -57,31 +48,4 @@ export function inviteText(i: InviteInfo) {
 <p style="margin:22px 0 0;font-size:12.5px;line-height:1.5;color:#8a8a96">${esc(signInVerb(i))} using <b>${esc(i.to)}</b>. Other addresses won't have access.<br>Or open: <a href="${esc(i.link)}" style="color:#4f46e5">${esc(i.link)}</a></p>
 </div></body></html>`;
   return { subject, text, html };
-}
-
-/** A complete MIME message (text + HTML), base64url-encoded for the Gmail API's `raw` field. */
-export function inviteRaw(i: InviteInfo, boundary = `tv_${crypto.randomUUID()}`) {
-  const { subject, text, html } = inviteText(i);
-  const from = `${word(oneLine(i.fromName || i.fromEmail))} <${oneLine(i.fromEmail)}>`;
-  const msg = [
-    `From: ${from}`,
-    `To: ${oneLine(i.to)}`,
-    `Subject: ${word(oneLine(subject))}`,
-    'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    '',
-    `--${boundary}`,
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    wrap(b64(text)),
-    `--${boundary}`,
-    'Content-Type: text/html; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    wrap(b64(html)),
-    `--${boundary}--`,
-    '',
-  ].join('\r\n');
-  return b64(msg).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
