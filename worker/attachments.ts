@@ -4,6 +4,7 @@
 // Files are served so they can't run code in the app: only images, PDFs and plain text open in the browser
 // (with a sandboxing Content-Security-Policy); anything else downloads.
 import { Hono } from 'hono';
+import { files } from '@sleeksky/sky/files';
 import { ATTACH_MAX_BYTES, ATTACH_PER_TASK_MAX, type Task } from '../shared/types';
 import { type AppEnv, type Env, type Viewer, HttpError, CURRENT_VERSION, bad, bumpVersion, eventStmt, forbidden, loadViewer, mapTask, notFound, nowIso, randomToken, sha256hex, uid } from './lib';
 import { STORAGE_FULL, storageFull } from './platform';
@@ -18,9 +19,11 @@ interface AttachmentRow {
 /** Shown in the browser (with a sandboxing CSP); everything else is a download. SVG and HTML are deliberately not here. */
 const INLINE = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'application/pdf', 'text/plain']);
 
+// files() (@sleeksky/sky): on SleekSky's shared storage FILES is a service binding whose results arrive without R2's
+// methods, and files() adds them back. A real R2 bucket (self-hosted, or dedicated storage) is passed through unchanged.
 const bucket = (env: Env) => {
   if (!env.FILES) throw new HttpError(409, "Attachments aren't set up on this instance.");
-  return env.FILES;
+  return files(env.FILES) as R2Bucket;
 };
 
 /** A safe file name: no paths or control characters, and not too long. */
