@@ -9,6 +9,8 @@ section into the new version's; `git push --follow-tags` publishes it.
 
 ## Unreleased
 
+## v0.16.1 (2026-11-28)
+
 - **Version in the account menu** for everyone, not just admins: the version SleekSky runs, or the build's own.
 
 ## v0.16.0 (2026-11-28)
