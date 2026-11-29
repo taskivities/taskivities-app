@@ -24,7 +24,7 @@
     { "name": "TOKEN_KEY", "kind": "random" },
     { "name": "VAPID", "kind": "vapid" }
   ],
-  "vars": { "TEAM_TZ": "America/New_York", "UPDATE_REPO": "off" },
+  "vars": { "TEAM_TZ": "America/New_York" },
   "schedules": [{ "every": "30m", "path": "/_sky/tick" }],
   "egress": "any",
   "payments": "none",

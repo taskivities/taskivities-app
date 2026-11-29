@@ -78,7 +78,7 @@ function applyDirectory(b: Bootstrap): Partial<State> {
   return {
     me: b.me, users, projects, today: b.today, tz: b.tz, dirVersion: b.directoryVersion, settings: b.settings,
     mailbox: b.mailbox, mailboxOptions: b.mailboxOptions ?? [], signInWith: b.signInWith ?? [], attachmentsOn: b.attachments, cloud: b.cloud ?? { google: null, microsoft: null }, viewUser, page,
-    pushKey: b.push?.publicKey ?? null, notify: b.notify, updateRepo: b.updates?.repo ?? null, inboxUnread: b.inboxUnread ?? 0,
+    pushKey: b.push?.publicKey ?? null, notify: b.notify, skyRelease: b.updates?.release ?? null, inboxUnread: b.inboxUnread ?? 0,
     // Another instance's project stays (its projects aren't in this directory).
     projSel: s.projSel === 'all' || s.projSel === 'multi' || isFeed(s.projSel) || projects[s.projSel] ? s.projSel : 'all',
     projDay: s.projDay || b.today,

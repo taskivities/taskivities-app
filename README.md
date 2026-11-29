@@ -266,15 +266,7 @@ People sign in to Microsoft in a popup the first time they pick (once per tab). 
 
 ### Updates
 
-Each build knows its version (`package.json`) and commit. Admins see **Update available** in the account menu (and a dot on their avatar) when a newer release is published on GitHub; the panel links to the release notes and shows the commands to update:
-
-```bash
-git pull
-npm install
-npm run deploy -- <instance>
-```
-
-The admin's browser checks [the releases](https://github.com/taskivities/taskivities-app/releases) at most every 6 hours (`src/updates.ts`): the Worker can't, because Workers share outgoing addresses and GitHub limits unauthenticated requests per address. Nothing about the team is sent. Members never see it. To follow your own fork's releases instead, set `UPDATE_REPO=owner/repo` in `tenants/<instance>.env`; `UPDATE_REPO=off` turns the notice off (the demo has it off).
+SleekSky says which release the app runs and which approved releases are newer (`/api/app/init` → `release`, read by the Worker at bootstrap, `src/updates.ts`). Admins see **Update available** in the account menu (and a dot on their avatar) with the release notes and how it will be installed: by itself in the next rollout wave, or from the SleekSky console for apps on manual updates. Members never see it. Deployed on its own, outside SleekSky, the app shows no update notice; to update such a copy, `git pull`, `npm install`, `npm run deploy -- <instance>`.
 
 **Publishing a release** (maintainers): what changed is collected under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) as it's built (see [AGENTS.md](AGENTS.md)). `npm version minor` (or `patch`/`major`) refuses to run if that section is empty; otherwise it bumps the version, turns Unreleased into the new version's section, commits and tags it. `git push --follow-tags` pushes both, and the Release workflow (`.github/workflows/release.yml`) publishes the GitHub release with that section as its notes (or notes generated from the commits, if it has none). Instances show the notice within 6 hours (as soon as an admin opens the app after that).
 

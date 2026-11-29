@@ -70,7 +70,7 @@ function config(name, t) {
       : d)),
     kv_namespaces: base.kv_namespaces.map((k) => (k.binding === 'OAUTH_KV' ? { ...k, id: t.OAUTH_KV_ID || '000000000000000000000000000de000' } : k)),
     // No "Update available" notice in the demo: visitors don't deploy anything.
-    vars: { ...base.vars, ...(t.TEAM_TZ ? { TEAM_TZ: t.TEAM_TZ } : {}), UPDATE_REPO: 'off' },
+    vars: { ...base.vars, ...(t.TEAM_TZ ? { TEAM_TZ: t.TEAM_TZ } : {}) },
     triggers: { crons: [t.DEMO_RESET_CRON || '0 */8 * * *'] },
   };
   delete cfg.r2_buckets; // uploads are kept as samples (demo/files.ts)

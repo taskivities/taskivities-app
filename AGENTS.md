@@ -23,8 +23,8 @@ When you add a feature, change how something behaves, or fix a bug that someone 
 1. Check `## Unreleased` in CHANGELOG.md says everything that changed.
 2. `npm version minor` (new features), `npm version patch` (fixes only) or `npm version major`. It refuses to run if
    Unreleased is empty; otherwise it bumps `package.json`, turns Unreleased into `## vX.Y.Z (date)`, commits, and tags.
-3. `git push --follow-tags`. The Release workflow publishes the GitHub release with that section as its notes, and
-   every instance's admins see "Update available" within a few hours.
+3. `git push --follow-tags`. The Release workflow publishes the GitHub release with that section as its notes. Admins see
+   "Update available" once the release is published to SleekSky.
 
 ## Checks before you finish
 

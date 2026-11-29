@@ -262,8 +262,8 @@ export interface Bootstrap {
   /** Notifications: the key devices subscribe with (null when the instance has no push keys), and my choices. */
   push: { publicKey: string } | null;
   notify: NotifyPrefs;
-  /** Admins: the GitHub repository whose releases tell them an update is available (null: not shown, or turned off). */
-  updates: { repo: string } | null;
+  /** Admins on SleekSky: which release the app runs and which newer ones are waiting (null otherwise). */
+  updates: { release: SkyRelease } | null;
   /** Inbox entries I haven't seen yet (at most 100). */
   inboxUnread: number;
 }
@@ -374,4 +374,15 @@ export interface SigninSettings {
   defaultFromName: string;
   /** What to paste into Google, Microsoft and WorkOS for this address. */
   redirects: { google: string; microsoft: string; workos: string; workosSignin: string; pickerOrigin: string; onedrive: string };
+}
+
+/** What SleekSky says about the instance's release (GET /api/app/init → release; @sleeksky/sky skyRelease). */
+export interface SkyRelease {
+  version: string | null;
+  since: number | null;
+  channel: string;
+  paused: boolean;
+  latest: string | null;
+  pending: { version: string; notes: string; security: boolean; at: number }[];
+  forced_at: number | null;
 }

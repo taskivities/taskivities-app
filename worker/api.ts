@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
+import { skyInfo } from '@sleeksky/sky';
 import { addDays, isDate } from '../shared/dates';
-import type { Bootstrap, SyncResponse } from '../shared/types';
+import type { Bootstrap, SkyRelease, SyncResponse } from '../shared/types';
 import {
   type AppEnv, type EventRow, type ProjectRow, type TaskRow, type UserRow,
   TASK_COLS, bad, canSeeProject, notFound, mapEvent, mapProject, mapTask, mapUser, today,
@@ -21,12 +22,12 @@ async function getMeta(db: D1Database) {
   return { version: m.version ?? 0, directoryVersion: m.directory_version ?? 0 };
 }
 
-/** Where new releases are announced (UPDATE_REPO: "owner/repo", or "off"). Only admins are told: only they deploy. */
-const updateRepo = (raw: string | undefined) => {
-  const r = (raw ?? '').trim();
-  if (/^(off|false|no|0)$/i.test(r)) return null;
-  return { repo: /^[\w.-]+\/[\w.-]+$/.test(r) ? r : 'taskivities/taskivities-app' };
-};
+/** Admins only: SleekSky says which release the app runs and which approved ones are newer. Off SleekSky: null. */
+async function updatesFor(env: AppEnv['Bindings']): Promise<Bootstrap['updates']> {
+  // skyRelease(env) in @sleeksky/sky 0.3; read from skyInfo so 0.2 works too.
+  const rel = ((await skyInfo(env).catch(() => null)) as { release?: SkyRelease } | null)?.release ?? null;
+  return rel ? { release: rel } : null;
+}
 
 // ---------- bootstrap: me, people, projects ----------
 api.get('/bootstrap', async (c) => {
@@ -58,7 +59,7 @@ api.get('/bootstrap', async (c) => {
     me, users: list, projects: visibleProjects.map(mapProject), today: today(v), tz: v.tz, ...meta, settings, attachments: !!c.env.FILES, cloud: cloudPickers(c.env),
     mailbox, mailboxOptions: v.role === 'admin' ? mailboxOptions(c.env) : [], signInWith: signInWith(c.env),
     push: keys ? { publicKey: keys.publicKey } : null, notify: prefsOf(myRow?.notify),
-    updates: v.role === 'admin' ? updateRepo(c.env.UPDATE_REPO) : null,
+    updates: v.role === 'admin' ? await updatesFor(c.env) : null,
     inboxUnread: await inboxUnread(db, v, myRow?.inbox_read_at ?? null),
   };
   return c.json(body);

@@ -26,7 +26,6 @@ export interface Env {
   VAPID_SUBJECT?: string;
   ADMIN_EMAILS?: string;
   /** Where admins are told about new releases: a GitHub "owner/repo" (default taskivities/taskivities-app), or "off". */
-  UPDATE_REPO?: string;
   /**
    * The instance's one deploy-time secret (tenants/<name>.env). It encrypts the settings admins save in the app
    * (worker/secrets.ts), and it's the key the first person types to set up a new instance (worker/auth.ts).

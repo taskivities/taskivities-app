@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { SourceInfo } from './sources';
-import type { AppSettings, ArchivedProject, CloudPickers, InboxItem, MailboxVia, NotifyPrefs, Priority, Project, Role, Task, TaskEvent, User, WebhookInfo } from '../shared/types';
+import type { SkyRelease, AppSettings, ArchivedProject, CloudPickers, InboxItem, MailboxVia, NotifyPrefs, Priority, Project, Role, Task, TaskEvent, User, WebhookInfo } from '../shared/types';
 import type { EffortType } from '../shared/effort';
 import { NORMAL, NOTIFY_DEFAULTS } from '../shared/types';
 import type { PushState } from './push';
@@ -129,8 +129,9 @@ export interface State {
   pushKey: string | null;
   pushState: PushState;
   notify: NotifyPrefs;
-  /** Admins: where releases are announced, the latest one, and a newer one than this build (null: up to date). */
-  updateRepo: string | null;
+  /** Admins: the latest release, and a newer one than this app runs (null: up to date). */
+  /** SleekSky's answer: the release this app runs and newer ones waiting (null off SleekSky, or for members). */
+  skyRelease: SkyRelease | null;
   latestRelease: Release | null;
   update: Release | null;
   updateCheckedAt: number | null;
@@ -227,7 +228,7 @@ export const useStore = create<State>()(() => ({
   pushKey: null,
   pushState: 'unknown',
   notify: NOTIFY_DEFAULTS,
-  updateRepo: null,
+  skyRelease: null,
   latestRelease: null,
   update: null,
   updateCheckedAt: null,

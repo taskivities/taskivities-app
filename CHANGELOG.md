@@ -1,13 +1,15 @@
 # Changelog
 
 What changed in each version of Taskivities, newest first. Each version's section becomes its
-[GitHub release](https://github.com/taskivities/taskivities-app/releases) notes, and admins of every instance see
-"Update available" in the app's account menu when a new one is published.
+[GitHub release](https://github.com/taskivities/taskivities-app/releases) notes; admins on SleekSky see "Update available"
+in the app's account menu once the release is published there.
 
 New changes go under **Unreleased** (see [AGENTS.md](AGENTS.md)). `npm version minor` (or `patch`/`major`) turns that
 section into the new version's; `git push --follow-tags` publishes it.
 
 ## Unreleased
+
+- **Update notices on SleekSky:** the version and pending updates come from the platform (`/api/app/init` → `release`) instead of GitHub releases, with each update's notes and how it installs. The GitHub check and `UPDATE_REPO` are gone: copies deployed on their own show no notice.
 
 ## v0.15.0 (2026-11-28)
 

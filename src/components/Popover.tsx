@@ -670,10 +670,10 @@ function AccountPop({ s }: { s: State }) {
       )}
       <button className="opt" onClick={() => { closePop(false); openConnect(); }}>{I.bolt(15)}Connect an AI assistant</button>
       <button className="opt" data-act="instances" onClick={() => { closePop(false); set({ instancesOpen: true }); }}>{I.link(15)}Other instances{s.sources.length > 0 && <span className="r">{s.sources.length} connected</span>}</button>
-      {isAdmin(me) && s.updateRepo && (
+      {isAdmin(me) && s.skyRelease && (
         <button className={`opt ${s.update ? 'opt-update' : ''}`} data-act="update"
           onClick={() => { const a = document.querySelector<HTMLElement>('[data-act="account"]'); if (a) openPop({ type: 'update', returnSel: '[data-act="account"]' }, a); }}>
-          {s.update ? <>{I.arrowUp(15)}Update available<span className="r">{s.update.version}</span></> : <>{I.info(15)}Version {APP_VERSION}<span className="r">{s.latestRelease ? 'Up to date' : ''}</span></>}
+          {s.update ? <>{I.arrowUp(15)}Update available<span className="r">{s.update.version}</span></> : <>{I.info(15)}Version {s.skyRelease?.version ?? APP_VERSION}<span className="r">{s.latestRelease ? 'Up to date' : ''}</span></>}
         </button>
       )}
       {!isInstalled() && (s.canInstall ? (
@@ -762,33 +762,29 @@ function DepsPop({ p, s }: { p: Pop; s: State }) {
 /** For admins: is there a newer release than the one this instance runs, and how to deploy it. */
 function UpdatePop({ s }: { s: State }) {
   const u = s.update;
-  const [copied, setCopied] = useState(false);
+  const sky = s.skyRelease;
   useEffect(() => { if (u) markUpdateSeen(u.version); }, [u]);
-  const cmds = 'git pull\nnpm install\nnpm run deploy -- <instance>';
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
   const checked = s.updateCheckedAt ? new Date(s.updateCheckedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
-  const copy = async () => { try { await navigator.clipboard.writeText(cmds); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* select it by hand */ } };
+  if (!sky) return null;
   return (
     <>
       <div className="pop-h">{u ? 'Update available' : 'Version'}</div>
       <div className="pop-body update-body">
         {u ? (
           <>
-            <p><b>{u.version}</b> was released{u.publishedAt ? ` on ${when(u.publishedAt)}` : ''}. This instance runs <b>v{APP_VERSION}</b>{APP_COMMIT && <span className="muted"> ({APP_COMMIT})</span>}.</p>
-            <a className="update-link" href={u.url} target="_blank" rel="noopener noreferrer">What's new {I.arrowR(13)}</a>
-            <p>To update, in your copy of the app:</p>
-            <pre className="update-cmds">{cmds}</pre>
-            <div className="update-acts">
-              <button className="btn-ghost sm" data-act="update-copy" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy commands'}</button>
-              <span className="muted-s">Deploying applies any database changes first.</span>
-            </div>
+            <p><b>{u.version}</b> is available{u.security ? ', with a security fix' : ''}. This app runs <b>{sky.version}</b>{APP_COMMIT && <span className="muted"> ({APP_COMMIT})</span>}.</p>
+            {u.notes && <p className="update-notes" style={{ whiteSpace: 'pre-line' }}>{u.notes}</p>}
+            <p>{sky.paused ? 'Updates are paused for this app: install it from the SleekSky console.'
+              : sky.channel === 'manual' ? `Install it from the SleekSky console${sky.forced_at ? `; it installs by itself on ${new Date(sky.forced_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}.`
+              : sky.channel === 'pinned' ? 'This app is pinned to its version.'
+              : 'It installs by itself within a few days, or install it now from the SleekSky console.'}</p>
           </>
         ) : (
-          <p>This instance runs <b>v{APP_VERSION}</b>{APP_COMMIT && <span className="muted"> ({APP_COMMIT})</span>}. {s.latestRelease ? "It's the latest release." : 'No releases have been published yet.'}</p>
+          <p>This app runs <b>{sky.version ?? APP_VERSION}</b>{APP_COMMIT && <span className="muted"> ({APP_COMMIT})</span>}, the latest release.</p>
         )}
       </div>
       <div className="pop-foot">
-        Only admins see this. {checked ? `Checked ${checked}` : 'Not checked yet'} on <a href={`https://github.com/${s.updateRepo}/releases`} target="_blank" rel="noopener noreferrer">{s.updateRepo}</a>.{' '}
+        Only admins see this.{checked ? ` Checked ${checked} with SleekSky.` : ''}{' '}
         <button className="linkish" data-act="update-check" disabled={s.updateChecking} onClick={() => void checkForUpdate(true)}>{s.updateChecking ? 'Checking…' : 'Check now'}</button>
       </div>
     </>
