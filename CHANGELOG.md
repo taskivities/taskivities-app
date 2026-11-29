@@ -9,6 +9,10 @@ section into the new version's; `git push --follow-tags` publishes it.
 
 ## Unreleased
 
+### Changed
+
+- **Projects:** the New/Edit project window is split into General, Effort and Members tabs, so it's shorter and easier to scan.
+
 ## v0.17.0 (2026-11-28)
 
 - **Sign in with SleekSky only.** Google, Microsoft 365, WorkOS, email codes, the setup key and `ADMIN_EMAILS` are gone. The sign-in page goes straight to SleekSky, except after signing out. A copy deployed outside SleekSky has no way to sign in (local development keeps its dev sign-in).

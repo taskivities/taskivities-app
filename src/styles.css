@@ -1210,3 +1210,5 @@ a.att-n:hover{color:var(--accent);text-decoration:underline}
 .ss-paste code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px}
 .ss-body .set-actions{margin-top:16px}
 .ss-body .ss-small{margin-top:10px;font-size:12px;color:var(--faint)}
+.pe-tabs{margin:0 24px;padding-top:2px}
+.pe-body{min-height:340px}

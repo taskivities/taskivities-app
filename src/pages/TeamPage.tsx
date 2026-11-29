@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { localProjects, localUsers } from '../sources';
 import { fmt } from '../../shared/dates';
 import { EMAIL_RE, isAdmin } from '../../shared/rules';
@@ -299,13 +299,14 @@ function InviteForm({ s }: { s: State }) {
 
 export function ProjectEditor({ pe, s }: { pe: ProjEdit; s: State }) {
   const isNew = !pe.id;
+  const [tab, setTab] = useState<'general' | 'effort' | 'members'>('general');
   const upd = (p: Partial<ProjEdit>) => set((st) => ({ projEdit: st.projEdit ? { ...st.projEdit, ...p } : null }));
   const close = () => { const r = pe.returnSel; set({ projEdit: null }); focusLater(r); };
   const save = async () => {
-    if (!pe.name.trim()) { upd({ err: 'Give the project a name.' }); focusLater('#pe-name'); return; }
+    if (!pe.name.trim()) { setTab('general'); upd({ err: 'Give the project a name.' }); focusLater('#pe-name'); return; }
     upd({ busy: true, err: null });
     const r = await saveProject({ id: pe.id, name: pe.name.trim(), color: pe.color, description: pe.description.trim(), members: pe.members, effort: pe.effort, effortRequired: pe.effortRequired, estimate: pe.estimate, timer: pe.timer });
-    if ('error' in r) { upd({ busy: false, err: r.error }); focusLater('#pe-name'); return; }
+    if ('error' in r) { setTab('general'); upd({ busy: false, err: r.error }); focusLater('#pe-name'); return; }
     // A new project shows up where it was asked for: picked in a project's view, or in the quick-add.
     const fresh = !pe.id;
     set((st) => ({
@@ -333,7 +334,13 @@ export function ProjectEditor({ pe, s }: { pe: ProjEdit; s: State }) {
         }}>
         <div className="help-h"><b id="pe-title">{isNew ? 'New project' : 'Edit project'}</b><span className="muted" />
           <button className="icon-btn" aria-label="Close" onClick={close}>{I.x()}</button></div>
-        <div className="sheet-b">
+        <div className="mtabs pe-tabs" role="tablist" aria-label="Project settings">
+          {([['general', 'General'], ['effort', 'Effort'], ['members', `Members · ${pe.members.length}`]] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} data-act="pe-tab" data-tab={id} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+        <div className="sheet-b pe-body" role="tabpanel">
+          {tab === 'general' && <>
           <label className="lbl" htmlFor="pe-name">Name</label>
           <input id="pe-name" className="inv-in" value={pe.name} placeholder="e.g. Website Redesign" autoComplete="off" onChange={(e) => upd({ name: e.target.value, err: null })} />
           {pe.err && <div className="inv-err" role="alert">{pe.err}</div>}
@@ -351,6 +358,8 @@ export function ProjectEditor({ pe, s }: { pe: ProjEdit; s: State }) {
             <span>{I.bolt()} Assistants connected over MCP (like Claude) read this to decide which project a new task belongs in and what a project is about. People see it as a tooltip.</span>
             <span className="pe-count">{pe.description.length}/{DESCRIPTION_MAX}</span>
           </div>
+          </>}
+          {tab === 'effort' && <>
           <div className="lbl" id="pe-effort-l">Effort <span className="muted">· how this project measures the work in a task</span></div>
           <div className="pchips" role="radiogroup" aria-labelledby="pe-effort-l">
             {([null, ...EFFORT_ORDER] as (EffortType | null)[]).map((k) => (
@@ -382,6 +391,8 @@ export function ProjectEditor({ pe, s }: { pe: ProjEdit; s: State }) {
           {pe.id && s.projects[pe.id]?.effort && pe.effort !== s.projects[pe.id]?.effort && (
             <div className="muted-s pe-effort">Effort already recorded as {EFFORT_TYPES[s.projects[pe.id].effort!].name.toLowerCase()} is kept, and shows again if you switch back.</div>
           )}
+          </>}
+          {tab === 'members' && <>
           <div className="lbl">Members <span className="muted">· admins are on every project</span></div>
           <div className="pchips">
             {members.map((u) => {
@@ -398,6 +409,7 @@ export function ProjectEditor({ pe, s }: { pe: ProjEdit; s: State }) {
             })}
             {!members.length && <span className="muted-s">No members yet. Add people on this page first.</span>}
           </div>
+          </>}
         </div>
         {pe.archiving ? (
           <div className="inv-foot sheet-f pe-arch" role="alert">
