@@ -9,6 +9,8 @@ section into the new version's; `git push --follow-tags` publishes it.
 
 ## Unreleased
 
+## v0.17.0 (2026-11-28)
+
 - **Sign in with SleekSky only.** Google, Microsoft 365, WorkOS, email codes, the setup key and `ADMIN_EMAILS` are gone. The sign-in page goes straight to SleekSky, except after signing out. A copy deployed outside SleekSky has no way to sign in (local development keeps its dev sign-in).
 - **Invite emails through SleekSky**, from the platform's address with the admin's name (replies go to the admin), instead of each admin's Gmail or Outlook.
 - **Settings → Files from drives** replaces Settings → Sign-in, and holds only the Google Drive and OneDrive pickers' keys (no client secrets needed).
