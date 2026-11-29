@@ -264,6 +264,8 @@ export interface Bootstrap {
   notify: NotifyPrefs;
   /** Admins on SleekSky: which release the app runs and which newer ones are waiting (null otherwise). */
   updates: { release: SkyRelease } | null;
+  /** The version SleekSky says the app runs, for everyone (null off SleekSky: the build's own version is shown). */
+  appVersion: string | null;
   /** Inbox entries I haven't seen yet (at most 100). */
   inboxUnread: number;
 }

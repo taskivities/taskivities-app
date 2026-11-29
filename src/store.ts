@@ -132,6 +132,8 @@ export interface State {
   /** Admins: the latest release, and a newer one than this app runs (null: up to date). */
   /** SleekSky's answer: the release this app runs and newer ones waiting (null off SleekSky, or for members). */
   skyRelease: SkyRelease | null;
+  /** The version shown in the account menu (SleekSky's; null: the build's). */
+  appVersion: string | null;
   latestRelease: Release | null;
   update: Release | null;
   updateCheckedAt: number | null;
@@ -229,6 +231,7 @@ export const useStore = create<State>()(() => ({
   pushState: 'unknown',
   notify: NOTIFY_DEFAULTS,
   skyRelease: null,
+  appVersion: null,
   latestRelease: null,
   update: null,
   updateCheckedAt: null,

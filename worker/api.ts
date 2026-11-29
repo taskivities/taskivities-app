@@ -23,10 +23,9 @@ async function getMeta(db: D1Database) {
 }
 
 /** Admins only: SleekSky says which release the app runs and which approved ones are newer. Off SleekSky: null. */
-async function updatesFor(env: AppEnv['Bindings']): Promise<Bootstrap['updates']> {
+async function skyReleaseOf(env: AppEnv['Bindings']): Promise<SkyRelease | null> {
   // skyRelease(env) in @sleeksky/sky 0.3; read from skyInfo so 0.2 works too.
-  const rel = ((await skyInfo(env).catch(() => null)) as { release?: SkyRelease } | null)?.release ?? null;
-  return rel ? { release: rel } : null;
+  return ((await skyInfo(env).catch(() => null)) as { release?: SkyRelease } | null)?.release ?? null;
 }
 
 // ---------- bootstrap: me, people, projects ----------
@@ -54,12 +53,13 @@ api.get('/bootstrap', async (c) => {
   // Disabled people stay in the list (history still names them); only admins see their email.
   const list = all.map((u) => (u.status === 'disabled' && v.role !== 'admin' ? { ...u, email: '' } : u));
   const keys = pushKeys(c.env);
+  const rel = await skyReleaseOf(c.env);
   const myRow = users.results.find((u) => u.id === v.id);
   const body: Bootstrap = {
     me, users: list, projects: visibleProjects.map(mapProject), today: today(v), tz: v.tz, ...meta, settings, attachments: !!c.env.FILES, cloud: cloudPickers(c.env),
     mailbox, mailboxOptions: v.role === 'admin' ? mailboxOptions(c.env) : [], signInWith: signInWith(c.env),
     push: keys ? { publicKey: keys.publicKey } : null, notify: prefsOf(myRow?.notify),
-    updates: v.role === 'admin' ? await updatesFor(c.env) : null,
+    updates: v.role === 'admin' && rel ? { release: rel } : null, appVersion: rel?.version ?? null,
     inboxUnread: await inboxUnread(db, v, myRow?.inbox_read_at ?? null),
   };
   return c.json(body);

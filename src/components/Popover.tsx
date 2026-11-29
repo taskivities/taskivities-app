@@ -670,11 +670,13 @@ function AccountPop({ s }: { s: State }) {
       )}
       <button className="opt" onClick={() => { closePop(false); openConnect(); }}>{I.bolt(15)}Connect an AI assistant</button>
       <button className="opt" data-act="instances" onClick={() => { closePop(false); set({ instancesOpen: true }); }}>{I.link(15)}Other instances{s.sources.length > 0 && <span className="r">{s.sources.length} connected</span>}</button>
-      {isAdmin(me) && s.skyRelease && (
+      {isAdmin(me) && s.skyRelease ? (
         <button className={`opt ${s.update ? 'opt-update' : ''}`} data-act="update"
           onClick={() => { const a = document.querySelector<HTMLElement>('[data-act="account"]'); if (a) openPop({ type: 'update', returnSel: '[data-act="account"]' }, a); }}>
           {s.update ? <>{I.arrowUp(15)}Update available<span className="r">{s.update.version}</span></> : <>{I.info(15)}Version {s.skyRelease?.version ?? APP_VERSION}<span className="r">{s.latestRelease ? 'Up to date' : ''}</span></>}
         </button>
+      ) : (
+        <div className="opt-hint" data-act="version">{I.info(15)}<span>Version {s.appVersion ?? APP_VERSION}</span></div>
       )}
       {!isInstalled() && (s.canInstall ? (
         <button className="opt" data-act="install" onClick={() => { closePop(false); void installApp(); }}>{I.phone(15)}Install app</button>
